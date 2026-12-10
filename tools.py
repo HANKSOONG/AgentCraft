@@ -1,0 +1,172 @@
+from pathlib import Path
+
+WORKSPACE = (Path(__file__).parent / "workspace").resolve()
+
+def read_file(path: str) -> str:
+    target = (WORKSPACE / path).resolve()
+
+    if not target.is_relative_to(WORKSPACE):
+        raise ValueError("Access outside workspace is denied.")
+
+    return target.read_text(encoding="utf-8")
+
+def list_files(path:str = ".") -> list[str]:
+    target = (WORKSPACE / path).resolve()
+
+    if not target.is_relative_to(WORKSPACE):
+        raise ValueError("Access outside workspace is denied.")
+
+    return  sorted(item.name for item in target.iterdir())
+
+def search(query: str, path: str = ".") -> dict:
+    target = (WORKSPACE / path).resolve()
+
+    if not target.is_relative_to(WORKSPACE):
+        raise ValueError("Access outside workspace is denied.")
+
+    result = {
+        "file_name": [],
+        "content": {}
+    }
+
+    total = 0
+
+    for file in target.rglob("*"):
+        if not file.is_file():
+            continue
+
+        if not file.resolve().is_relative_to(WORKSPACE):
+            continue
+
+        relative_path = file.relative_to(WORKSPACE).as_posix()
+
+        # Situation 1: File name search
+        if query in file.name:
+            result["file_name"].append(relative_path)
+
+        # Limit content matches
+        if total >= 20:
+            continue
+
+        # Situation 2: File content search
+        try:
+            text = file.read_text(encoding="utf-8")
+        except (UnicodeDecodeError, OSError):
+            continue
+
+        for lineno, line in enumerate(text.splitlines(), start=1):
+            if query in line:
+                snippet = line.strip()
+
+                result["content"].setdefault(relative_path, []).append({
+                    "line": lineno,
+                    "content": snippet
+                })
+
+                total += 1
+
+                if total >= 20:
+                    break
+
+    return result
+
+def write_file(path: str, content: str) -> str:
+    target = (WORKSPACE/ path).resolve()
+
+    if not target.is_relative_to(WORKSPACE):
+        raise ValueError("Access outside workspace is denied.")
+
+    target.parent.mkdir(parents=True, exist_ok=True)
+
+    target.write_text(content, encoding="utf-8")
+
+    return f"Successfully wrote {path}"
+
+
+TOOLS = [
+    {
+        "type": "function",
+        "name": "read_file",
+        "description": "Read a file from the workspace.",
+        "parameters": {
+            "type": "object",
+            "properties":{
+                "path":{
+                    "type": "string",
+                    "description": "Relative path to the file."
+                }
+            },
+            "required":["path"],
+            "additionalProperties":False
+        },
+        "strict": True
+    },
+    {
+    "type": "function",
+    "name": "list_files",
+    "description": "List files and directories in the workspace.",
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "path": {
+                "type": "string",
+                "description": "Relative directory path. Use '.' for workspace root."
+            }
+        },
+        "required": ["path"],
+        "additionalProperties": False
+    },
+    "strict": True
+},
+    {
+        "type": "function",
+        "name": "search",
+        "description": "Search the workspace for a substring in file names and file contents. Returns relative paths and matching lines with line numbers.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "query": {
+                    "type": "string",
+                    "description": "Substring to search for (case-sensitive)."
+                },
+                "path": {
+                    "type": "string",
+                    "description": "Relative directory to search in. Use '.' for workspace root."
+                }
+            },
+            "required": ["query", "path"],
+            "additionalProperties": False
+        },
+        "strict": True
+    },
+    {
+    "type": "function",
+    "name": "write_file",
+    "description": (
+        "Create or overwrite a file in the workspace. "
+        "The content must contain the entire file."
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "path": {
+                "type": "string",
+                "description": "Relative path to the file."
+            },
+            "content": {
+                "type": "string",
+                "description": "Complete content of the file."
+            }
+        },
+        "required": ["path", "content"],
+        "additionalProperties": False
+    },
+    "strict": True
+}
+
+         
+]
+
+TOOL_REGISTRY = {
+    "read_file": read_file, "list_files" : list_files, "search": search, "write_file": write_file
+}
