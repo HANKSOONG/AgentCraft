@@ -1,11 +1,13 @@
 import json
+import re
 import shutil
+from datetime import datetime
 from pathlib import Path
 from time import perf_counter
 from uuid import uuid4
 
 from llm import LLM
-from sandbox import WORKSPACE
+from sandbox import WORKSPACE, check_sandbox
 from tools import TOOLS, TOOL_REGISTRY
 
 RUNS_DIR = WORKSPACE.parent / "runs"
@@ -21,8 +23,14 @@ class CodingAgent:
         self.run_workspace = None
         self.metrics = {}
 
-    def run(self, task):
-        run_dir = RUNS_DIR / uuid4().hex
+    def run(self, task, *, task_name="manual", sandbox_checked=False):
+        if not self.workspace.is_dir():
+            raise FileNotFoundError(f"Workspace directory missing: {self.workspace}")
+        if not sandbox_checked:
+            check_sandbox(RUNS_DIR)
+        name = re.sub(r"[^\w-]+", "_", task_name).strip("_")[:64] or "manual"
+        timestamp = datetime.now().strftime("%Y%m%d_%H%M%S")
+        run_dir = RUNS_DIR / f"{name}_{timestamp}_{uuid4().hex[:8]}"
         self.run_workspace = run_dir / "workspace"
         self.metrics = {
             "model": self.llm.model,

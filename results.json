@@ -1,0 +1,67 @@
+[
+    {
+        "task_id": "Python_0",
+        "success": true,
+        "model": "gpt-6-luna",
+        "workspace": "E:\\agent_project\\AgentCraft\\runs\\aa6ab909a7164ba9a1d4e82c8ab7140d\\workspace",
+        "steps": 5,
+        "tool_calls": 4,
+        "input_tokens": 3038,
+        "output_tokens": 204,
+        "total_tokens": 3242,
+        "usage_missing_steps": 0,
+        "duration_seconds": 8.178
+    },
+    {
+        "task_id": "Python_1",
+        "success": true,
+        "model": "gpt-6-luna",
+        "workspace": "E:\\agent_project\\AgentCraft\\runs\\c15c93e6c81749d1a48f5b319f1a8992\\workspace",
+        "steps": 6,
+        "tool_calls": 5,
+        "input_tokens": 4548,
+        "output_tokens": 493,
+        "total_tokens": 5041,
+        "usage_missing_steps": 0,
+        "duration_seconds": 10.527
+    },
+    {
+        "task_id": "Python_2",
+        "success": true,
+        "model": "gpt-6-luna",
+        "workspace": "E:\\agent_project\\AgentCraft\\runs\\99c9e640f63040fdb3eaef88b6c8dbce\\workspace",
+        "steps": 5,
+        "tool_calls": 4,
+        "input_tokens": 2744,
+        "output_tokens": 200,
+        "total_tokens": 2944,
+        "usage_missing_steps": 0,
+        "duration_seconds": 8.126
+    },
+    {
+        "task_id": "Python_3",
+        "success": true,
+        "model": "gpt-6-luna",
+        "workspace": "E:\\agent_project\\AgentCraft\\runs\\c2b04d49686c4c41a18056befa04b8a3\\workspace",
+        "steps": 6,
+        "tool_calls": 5,
+        "input_tokens": 3884,
+        "output_tokens": 298,
+        "total_tokens": 4182,
+        "usage_missing_steps": 0,
+        "duration_seconds": 9.486
+    },
+    {
+        "task_id": "Python_4",
+        "success": true,
+        "model": "gpt-6-luna",
+        "workspace": "E:\\agent_project\\AgentCraft\\runs\\62d3d56212c344c99f9921e38c918851\\workspace",
+        "steps": 5,
+        "tool_calls": 4,
+        "input_tokens": 2953,
+        "output_tokens": 340,
+        "total_tokens": 3293,
+        "usage_missing_steps": 0,
+        "duration_seconds": 8.128
+    }
+]

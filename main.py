@@ -7,6 +7,7 @@ from agent import CodingAgent
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--auto", action="store_true", help="Run sandbox commands without confirmation.")
+    parser.add_argument("--name", default="manual", help="Name prefix for the run directory.")
     parser.add_argument("task", nargs="?", help="Task to execute.")
     args = parser.parse_args()
 
@@ -18,7 +19,7 @@ def main():
 
     task = args.task if args.task is not None else input("Task: ")
 
-    result = agent.run(task)
+    result = agent.run(task, task_name=args.name)
 
     print("\nFinal answer:")
     print(result)
