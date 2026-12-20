@@ -1,8 +1,5 @@
 from pathlib import Path
-import subprocess
-import sys
-
-WORKSPACE = (Path(__file__).parent / "workspace").resolve()
+from sandbox import run_in_docker, WORKSPACE
 
 def read_file(path: str) -> str:
     target = (WORKSPACE / path).resolve()
@@ -83,23 +80,7 @@ def run_command(command: list[str]) -> dict:
     if approval.strip().lower() != "y":
         return {"error": "Execution denied by user."}
 
-    try:
-        result = subprocess.run(
-            [sys.executable, *command[1:]],
-            cwd=WORKSPACE,
-            capture_output=True,
-            text=True,
-            timeout=30
-        )
-
-        return {
-            "stdout": result.stdout,
-            "stderr": result.stderr,
-            "returncode": result.returncode
-        }
-
-    except subprocess.TimeoutExpired:
-        return {"error": "Command timed out."}
+    return run_in_docker(command)
 
 def write_file(path: str, content: str) -> str:
     target = (WORKSPACE/ path).resolve()
@@ -223,7 +204,8 @@ TOOLS = [
         "type": "function",
         "name": "run_command",
         "description": (
-            "Execute a Python command in the workspace. "
+            "Execute a Python command in an isolated Docker container. "
+            "The workspace is mounted as read-only. "
             "Returns stdout, stderr and the exit code."
         ),
         "parameters": {
