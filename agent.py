@@ -16,6 +16,7 @@ class CodingAgent:
                 "role": "developer",
                 "content": ("You are a coding agent. "
                         "Use tools when necessary. "
+                        "Do not read other files unless instructed to do so. "
                         "After modifying code, always attempt to verify "
                         "the changes by executing relevant tests. "
                         "If verification fails, investigate and fix the issue "

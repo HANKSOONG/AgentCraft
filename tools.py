@@ -113,6 +113,31 @@ def write_file(path: str, content: str) -> str:
 
     return f"Successfully wrote {path}"
 
+def edit_file(path: str, old_content: str, new_content: str) -> str:
+    target = (WORKSPACE / path).resolve()
+
+    if not target.is_relative_to(WORKSPACE):
+        raise ValueError("Access outside workspace is denied.")
+
+    if not old_content:
+        raise ValueError("Old content cannot be empty.")
+
+    content = target.read_text(encoding="utf-8")
+    matches = content.count(old_content)
+
+    if matches == 0:
+        raise ValueError("Old content not found in the file.")
+
+    if matches > 1:
+        raise ValueError("Old content found multiple times in the file.")
+
+    updated_content = content.replace(old_content, new_content, 1)
+    target.write_text(updated_content, encoding="utf-8")
+
+    return f"Successfully edited {path}"
+
+    
+
 
 TOOLS = [
     {
@@ -219,11 +244,36 @@ TOOLS = [
             "additionalProperties": False
         },
         "strict": True
-}
+},
+    {
+        "type": "function",
+        "name": "edit_file",
+        "description": "Replace a unique occurrence of old content in a workspace file.",
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "path": {
+                    "type": "string",
+                    "description": "Relative path to the file."
+                },
+                "old_content": {
+                    "type": "string",
+                    "description": "Exact existing content to replace."
+                },
+                "new_content": {
+                    "type": "string",
+                    "description": "New content to insert."
+                }
+            },
+            "required": ["path", "old_content", "new_content"],
+            "additionalProperties": False
+        },
+        "strict": True
+    }
 
          
 ]
 
 TOOL_REGISTRY = {
-    "read_file": read_file, "list_files" : list_files, "search": search, "write_file": write_file, "run_command": run_command
+    "read_file": read_file, "list_files" : list_files, "search": search, "write_file": write_file, "run_command": run_command, "edit_file": edit_file
 }
