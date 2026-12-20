@@ -14,7 +14,12 @@ class CodingAgent:
         messages = [
             {
                 "role": "developer",
-                "content": "You are a coding agent. Use tools when necessary."
+                "content": ("You are a coding agent. "
+                        "Use tools when necessary. "
+                        "After modifying code, always attempt to verify "
+                        "the changes by executing relevant tests. "
+                        "If verification fails, investigate and fix the issue "
+                        "before returning your final answer.")
             },
             {
                 "role": "user",

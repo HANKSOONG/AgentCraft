@@ -1,4 +1,6 @@
 from pathlib import Path
+import subprocess
+import sys
 
 WORKSPACE = (Path(__file__).parent / "workspace").resolve()
 
@@ -69,6 +71,35 @@ def search(query: str, path: str = ".") -> dict:
                     break
 
     return result
+
+def run_command(command: list[str]) -> dict:
+
+    if not command or command[0] != "python":
+        raise ValueError("Only Python commands are allowed.")
+
+    print(f"Requested command: {command}")
+    approval = input("Allow execution? [y/N]: ")
+
+    if approval.strip().lower() != "y":
+        return {"error": "Execution denied by user."}
+
+    try:
+        result = subprocess.run(
+            [sys.executable, *command[1:]],
+            cwd=WORKSPACE,
+            capture_output=True,
+            text=True,
+            timeout=30
+        )
+
+        return {
+            "stdout": result.stdout,
+            "stderr": result.stderr,
+            "returncode": result.returncode
+        }
+
+    except subprocess.TimeoutExpired:
+        return {"error": "Command timed out."}
 
 def write_file(path: str, content: str) -> str:
     target = (WORKSPACE/ path).resolve()
@@ -162,11 +193,37 @@ TOOLS = [
         "additionalProperties": False
     },
     "strict": True
+},
+    {
+        "type": "function",
+        "name": "run_command",
+        "description": (
+            "Execute a Python command in the workspace. "
+            "Returns stdout, stderr and the exit code."
+        ),
+        "parameters": {
+            "type": "object",
+            "properties": {
+                "command": {
+                    "type": "array",
+                    "items": {
+                        "type": "string"
+                    },
+                    "description": (
+                        "Command arguments, e.g. "
+                        "['python', 'example.py']."
+                    )
+                }
+            },
+            "required": ["command"],
+            "additionalProperties": False
+        },
+        "strict": True
 }
 
          
 ]
 
 TOOL_REGISTRY = {
-    "read_file": read_file, "list_files" : list_files, "search": search, "write_file": write_file
+    "read_file": read_file, "list_files" : list_files, "search": search, "write_file": write_file, "run_command": run_command
 }
