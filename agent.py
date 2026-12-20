@@ -1,15 +1,51 @@
 import json
+import shutil
+from pathlib import Path
+from time import perf_counter
+from uuid import uuid4
 
 from llm import LLM
+from sandbox import WORKSPACE
 from tools import TOOLS, TOOL_REGISTRY
+
+RUNS_DIR = WORKSPACE.parent / "runs"
 
 class CodingAgent:
 
-    def __init__(self, model="gpt-6-luna", max_steps=10):
+    def __init__(self, model="gpt-6-luna", max_steps=10, *,
+                 interactive=True, workspace=WORKSPACE):
         self.llm = LLM(model=model)
         self.max_steps = max_steps
+        self.interactive = interactive
+        self.workspace = Path(workspace).resolve()
+        self.run_workspace = None
+        self.metrics = {}
 
     def run(self, task):
+        run_dir = RUNS_DIR / uuid4().hex
+        self.run_workspace = run_dir / "workspace"
+        self.metrics = {
+            "model": self.llm.model,
+            "workspace": str(self.run_workspace),
+            "steps": 0,
+            "tool_calls": 0,
+            "input_tokens": 0,
+            "output_tokens": 0,
+            "total_tokens": 0,
+            "usage_missing_steps": 0,
+        }
+        start = perf_counter()
+        shutil.copytree(self.workspace, self.run_workspace, symlinks=True)
+        print(f"Run workspace: {self.run_workspace}")
+        try:
+            return self._run(task)
+        finally:
+            self.metrics["duration_seconds"] = round(perf_counter() - start, 3)
+            (run_dir / "metrics.json").write_text(
+                json.dumps(self.metrics, indent=2), encoding="utf-8"
+            )
+
+    def _run(self, task):
 
         messages = [
             {
@@ -37,6 +73,15 @@ class CodingAgent:
                 tools=TOOLS
             )
 
+            self.metrics["steps"] += 1
+            usage = response.usage
+            if usage is None:
+                self.metrics["usage_missing_steps"] += 1
+            else:
+                self.metrics["input_tokens"] += usage.input_tokens
+                self.metrics["output_tokens"] += usage.output_tokens
+                self.metrics["total_tokens"] += usage.total_tokens
+
             messages.extend(response.output)
 
             calls = [
@@ -48,6 +93,7 @@ class CodingAgent:
                 return response.output_text or "No final text returned."
 
             for call in calls:
+                self.metrics["tool_calls"] += 1
 
                 print(f"Calling: {call.name}")
                 print(f"Aruments:{call.arguments}")
@@ -55,6 +101,9 @@ class CodingAgent:
                 try:
                     args = json.loads(call.arguments)
                     function = TOOL_REGISTRY[call.name]
+                    args["workspace"] = self.run_workspace
+                    if call.name == "run_command":
+                        args["interactive"] = self.interactive
                     result = function(**args)
 
                 except Exception as e:

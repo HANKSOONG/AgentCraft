@@ -1,26 +1,26 @@
 from pathlib import Path
 from sandbox import run_in_docker, WORKSPACE
 
-def read_file(path: str) -> str:
-    target = (WORKSPACE / path).resolve()
+def read_file(path: str, *, workspace: Path = WORKSPACE) -> str:
+    target = (workspace / path).resolve()
 
-    if not target.is_relative_to(WORKSPACE):
+    if not target.is_relative_to(workspace):
         raise ValueError("Access outside workspace is denied.")
 
     return target.read_text(encoding="utf-8")
 
-def list_files(path:str = ".") -> list[str]:
-    target = (WORKSPACE / path).resolve()
+def list_files(path: str = ".", *, workspace: Path = WORKSPACE) -> list[str]:
+    target = (workspace / path).resolve()
 
-    if not target.is_relative_to(WORKSPACE):
+    if not target.is_relative_to(workspace):
         raise ValueError("Access outside workspace is denied.")
 
     return  sorted(item.name for item in target.iterdir())
 
-def search(query: str, path: str = ".") -> dict:
-    target = (WORKSPACE / path).resolve()
+def search(query: str, path: str = ".", *, workspace: Path = WORKSPACE) -> dict:
+    target = (workspace / path).resolve()
 
-    if not target.is_relative_to(WORKSPACE):
+    if not target.is_relative_to(workspace):
         raise ValueError("Access outside workspace is denied.")
 
     result = {
@@ -34,10 +34,10 @@ def search(query: str, path: str = ".") -> dict:
         if not file.is_file():
             continue
 
-        if not file.resolve().is_relative_to(WORKSPACE):
+        if not file.resolve().is_relative_to(workspace):
             continue
 
-        relative_path = file.relative_to(WORKSPACE).as_posix()
+        relative_path = file.relative_to(workspace).as_posix()
 
         # Situation 1: File name search
         if query in file.name:
@@ -69,23 +69,25 @@ def search(query: str, path: str = ".") -> dict:
 
     return result
 
-def run_command(command: list[str]) -> dict:
+def run_command(
+    command: list[str], *, workspace: Path = WORKSPACE, interactive: bool = True
+) -> dict:
 
     if not command or command[0] != "python":
         raise ValueError("Only Python commands are allowed.")
 
     print(f"Requested command: {command}")
-    approval = input("Allow execution? [y/N]: ")
+    if interactive:
+        approval = input("Allow execution? [y/N]: ")
+        if approval.strip().lower() != "y":
+            return {"error": "Execution denied by user."}
 
-    if approval.strip().lower() != "y":
-        return {"error": "Execution denied by user."}
+    return run_in_docker(command, workspace=workspace)
 
-    return run_in_docker(command)
+def write_file(path: str, content: str, *, workspace: Path = WORKSPACE) -> str:
+    target = (workspace / path).resolve()
 
-def write_file(path: str, content: str) -> str:
-    target = (WORKSPACE/ path).resolve()
-
-    if not target.is_relative_to(WORKSPACE):
+    if not target.is_relative_to(workspace):
         raise ValueError("Access outside workspace is denied.")
 
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -94,10 +96,12 @@ def write_file(path: str, content: str) -> str:
 
     return f"Successfully wrote {path}"
 
-def edit_file(path: str, old_content: str, new_content: str) -> str:
-    target = (WORKSPACE / path).resolve()
+def edit_file(
+    path: str, old_content: str, new_content: str, *, workspace: Path = WORKSPACE
+) -> str:
+    target = (workspace / path).resolve()
 
-    if not target.is_relative_to(WORKSPACE):
+    if not target.is_relative_to(workspace):
         raise ValueError("Access outside workspace is denied.")
 
     if not old_content:

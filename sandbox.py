@@ -6,7 +6,7 @@ WORKSPACE = (Path(__file__).parent / "workspace").resolve()
 IMAGE = "python:3.12-slim"
 
 
-def run_in_docker(command: list[str]) -> dict:
+def run_in_docker(command: list[str], workspace: Path = WORKSPACE) -> dict:
     name = f"agentcraft-{uuid4().hex}"
 
     docker_command = [
@@ -20,7 +20,7 @@ def run_in_docker(command: list[str]) -> dict:
         "--cap-drop", "ALL",
         "--security-opt", "no-new-privileges",
         "--mount",
-        f"type=bind,source={WORKSPACE},target=/workspace,readonly",
+        f"type=bind,source={workspace.resolve()},target=/workspace,readonly",
         "-w", "/workspace",
         IMAGE,
         *command
