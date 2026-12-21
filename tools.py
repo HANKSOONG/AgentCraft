@@ -69,18 +69,22 @@ def search(query: str, path: str = ".", *, workspace: Path = WORKSPACE) -> dict:
 
     return result
 
-def run_command(
-    command: list[str], *, workspace: Path = WORKSPACE, interactive: bool = True
-) -> dict:
-
+def approve_command(command: list[str], *, interactive: bool = True) -> bool:
     if not command or command[0] != "python":
         raise ValueError("Only Python commands are allowed.")
 
-    print(f"Requested command: {command}")
     if interactive:
+        print(f"Requested command: {command}")
         approval = input("Allow execution? [y/N]: ")
-        if approval.strip().lower() != "y":
-            return {"error": "Execution denied by user."}
+        return approval.strip().lower() == "y"
+    return True
+
+
+def run_command(
+    command: list[str], *, workspace: Path = WORKSPACE, interactive: bool = True
+) -> dict:
+    if not approve_command(command, interactive=interactive):
+        return {"error": "Execution denied by user."}
 
     return run_in_docker(command, workspace=workspace)
 

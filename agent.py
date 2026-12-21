@@ -1,3 +1,4 @@
+import asyncio
 import json
 import re
 import shutil
@@ -7,8 +8,8 @@ from time import perf_counter
 from uuid import uuid4
 
 from llm import LLM
+from mcp_client import call_tool, create_client, get_llm_tools
 from sandbox import WORKSPACE, check_sandbox
-from tools import TOOLS, TOOL_REGISTRY
 
 RUNS_DIR = WORKSPACE.parent / "runs"
 
@@ -59,7 +60,7 @@ class CodingAgent:
         shutil.copytree(self.workspace, self.run_workspace, symlinks=True)
         print(f"Run workspace: {self.run_workspace}")
         try:
-            answer = self._run(task, messages)
+            answer = asyncio.run(self._run(task, messages))
             conversation["status"] = "finished"
             conversation["final_answer"] = answer
             return answer
@@ -82,7 +83,15 @@ class CodingAgent:
                 json.dumps(self.metrics, indent=2), encoding="utf-8"
             )
 
-    def _run(self, task, messages):
+    async def _run(self, task, messages):
+        if not self.use_tools:
+            return await self._run_steps(task, messages, client=None, tools=[])
+
+        async with create_client(self.run_workspace) as client:
+            tools = await get_llm_tools(client)
+            return await self._run_steps(task, messages, client, tools)
+
+    async def _run_steps(self, task, messages, client, tools):
         instructions = (
             "You are a coding agent. "
             "Use tools when necessary. "
@@ -117,7 +126,7 @@ class CodingAgent:
 
             response = self.llm.generate(
                 messages,
-                tools=TOOLS if self.use_tools else []
+                tools=tools
             )
 
             self.metrics["steps"] += 1
@@ -150,11 +159,9 @@ class CodingAgent:
 
                 try:
                     args = json.loads(call.arguments)
-                    function = TOOL_REGISTRY[call.name]
-                    args["workspace"] = self.run_workspace
-                    if call.name == "run_command":
-                        args["interactive"] = self.interactive
-                    result = function(**args)
+                    result = await call_tool(
+                        client, call.name, args, interactive=self.interactive
+                    )
 
                 except Exception as e:
                     result = f"Error: {e}"
